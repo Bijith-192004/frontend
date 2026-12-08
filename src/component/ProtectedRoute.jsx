@@ -3,10 +3,23 @@ import { Navigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
 export default function ProtectedRoute({ children, adminOnly = false }) {
-const { user } = useContext(AuthContext);
+  const { user, loading } = useContext(AuthContext);
 
-if (!user) return <Navigate to="/login" replace />;
-if (adminOnly && user.role !== 'admin') return <Navigate to="/menu" replace />;
+  if (loading) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', color: '#fff' }}>
+        Loading...
+      </div>
+    );
+  }
 
-return children;
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (adminOnly && user.role !== 'admin') {
+    return <Navigate to="/menu" replace />;
+  }
+
+  return children;
 }

@@ -1,38 +1,48 @@
 import { createContext, useState, useEffect } from 'react';
-import axios from 'axios';
 
 export const AuthContext = createContext();
 
-export const AuthProvider = ({ children }) => {
-const [user, setUser] = useState(null);
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-useEffect(() => {
-const storedUser = localStorage.getItem('userInfo');
-if (storedUser) {
-setUser(JSON.parse(storedUser));
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    const savedToken = localStorage.getItem('token');
+    if (savedUser && savedToken) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (e) {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+      }
+    }
+    setLoading(false);
+  }, []);
+
+  const login = (data, tokenArg) => {
+    // Handles both login(res.data) and login(userObj, tokenStr)
+    const token = tokenArg || data?.token;
+    const userObj = data?.user ? data.user : data;
+
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    if (userObj) {
+      localStorage.setItem('user', JSON.stringify(userObj));
+      setUser(userObj);
+    }
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
+      {!loading && children}
+    </AuthContext.Provider>
+  );
 }
-}, []);
-
-const login = async (email, password) => {
-const { data } = await axios.post('http://localhost:5000/api/auth/login', { email, password });
-setUser(data);
-localStorage.setItem('userInfo', JSON.stringify(data));
-};
-
-const register = async (name, email, password) => {
-const { data } = await axios.post('http://localhost:5000/api/auth/register', { name, email, password });
-setUser(data);
-localStorage.setItem('userInfo', JSON.stringify(data));
-};
-
-const logout = () => {
-setUser(null);
-localStorage.removeItem('userInfo');
-};
-
-return (
-<AuthContext.Provider value={{ user, login, register, logout }}>
-{children}
-</AuthContext.Provider>
-);
-};
